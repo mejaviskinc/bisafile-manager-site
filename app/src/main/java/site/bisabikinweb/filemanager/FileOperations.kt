@@ -15,6 +15,7 @@ import java.util.zip.ZipOutputStream
 object FileOperations {
     fun createZip(resolver: ContentResolver, sources: List<DocumentFile>, destination: DocumentFile, zipName: String): DocumentFile {
         require(zipName.endsWith(".zip", ignoreCase = true)) { "Nama arsip harus berakhiran .zip" }
+        require(destination.findFile(zipName) == null) { "File tujuan sudah ada: $zipName" }
         val target = destination.createFile("application/zip", zipName)
             ?: error("Tidak dapat membuat file ZIP")
         try {
@@ -53,7 +54,7 @@ object FileOperations {
                 while (true) {
                     val entry = zip.nextEntry ?: break
                     val safe = entry.name.replace('\\', '/')
-                    require(!safe.startsWith("/") && !safe.split('/').any { it == ".." }) {
+                    require(!safe.startsWith("/") && !safe.split('/').any { it == ".." } && !safe.contains(':')) {
                         "Arsip berisi jalur file yang tidak aman"
                     }
                     val parts = safe.split('/').filter { it.isNotBlank() && it != "." }
@@ -67,8 +68,7 @@ object FileOperations {
                     if (entry.isDirectory) {
                         parent.findFile(leaf) ?: parent.createDirectory(leaf)
                     } else {
-                        val existing = parent.findFile(leaf)
-                        if (existing != null) existing.delete()
+                        require(parent.findFile(leaf) == null) { "File tujuan sudah ada: $leaf" }
                         val output = parent.createFile("application/octet-stream", leaf)
                             ?: error("Tidak dapat membuat $leaf")
                         resolver.openOutputStream(output.uri)?.use { sink -> zip.copyTo(sink) }
