@@ -46,7 +46,9 @@ class MainActivity : ComponentActivity() {
 @Composable
 private fun BisaFileApp(rootUri: Uri?, onChooseRoot: () -> Unit) {
     val context = LocalContext.current
-    var current by remember(rootUri) { mutableStateOf(rootUri?.let { DocumentFile.fromTreeUri(context, it) }) }
+    val root = remember(rootUri) { rootUri?.let { DocumentFile.fromTreeUri(context, it) } }
+    var navigation by remember(rootUri) { mutableStateOf(listOfNotNull(root)) }
+    val current = navigation.lastOrNull()
     var refresh by remember { mutableIntStateOf(0) }
     var selected by remember { mutableStateOf<DocumentFile?>(null) }
     var newFolder by remember { mutableStateOf(false) }
@@ -68,7 +70,7 @@ private fun BisaFileApp(rootUri: Uri?, onChooseRoot: () -> Unit) {
                 }
             } else {
                 Row(Modifier.fillMaxWidth().padding(12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedButton(onClick = { current?.parentFile?.let { current = it; refresh++ } }, enabled = current?.parentFile != null) { Text("Kembali") }
+                    OutlinedButton(onClick = { if (navigation.size > 1) { navigation = navigation.dropLast(1); refresh++ } }, enabled = navigation.size > 1) { Text("Kembali") }
                     Text(current?.name ?: "Folder", Modifier.align(Alignment.CenterVertically), maxLines = 1)
                 }
                 val entries = remember(current, refresh) { current?.listFiles()?.sortedWith(compareBy<DocumentFile> { !it.isDirectory }.thenBy { it.name?.lowercase() }) ?: emptyList() }
@@ -80,7 +82,7 @@ private fun BisaFileApp(rootUri: Uri?, onChooseRoot: () -> Unit) {
                             supportingContent = { Text(if (file.isDirectory) "Folder" else "${formatSize(file.length())} • ${file.type ?: "File"}") },
                             leadingContent = { Icon(if (file.isDirectory) Icons.Default.Folder else Icons.Default.InsertDriveFile, null, tint = MaterialTheme.colorScheme.primary) },
                             trailingContent = { IconButton(onClick = { selected = file }) { Icon(Icons.Default.MoreVert, "Aksi") } },
-                            modifier = Modifier.clickable { if (file.isDirectory) current = file else selected = file }
+                            modifier = Modifier.clickable { if (file.isDirectory) { navigation = navigation + file; refresh++ } else selected = file }
                         )
                         HorizontalDivider()
                     }
