@@ -11,3 +11,6 @@ This site describes the planned product. The Android APK download will be publis
 
 ## Deploy
 The included GitHub Actions workflow publishes the repository to GitHub Pages. In **Settings → Pages**, select **GitHub Actions** as the build and deployment source if required.
+
+## Deployment status
+Static site deployment is managed by `.github/workflows/deploy.yml` on pushes to `main`.
