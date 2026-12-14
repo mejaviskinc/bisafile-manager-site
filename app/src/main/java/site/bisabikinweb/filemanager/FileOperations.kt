@@ -52,7 +52,7 @@ object FileOperations {
             ZipInputStream(BufferedInputStream(raw)).use { zip ->
                 while (true) {
                     val entry = zip.nextEntry ?: break
-                    val safe = entry.name.replace('\\\\', '/')
+                    val safe = entry.name.replace('\\', '/')
                     require(!safe.startsWith("/") && !safe.split('/').any { it == ".." }) {
                         "Arsip berisi jalur file yang tidak aman"
                     }
