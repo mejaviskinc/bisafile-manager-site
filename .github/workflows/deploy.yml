@@ -1,13 +1,12 @@
 name: Deploy BisaFile Manager website
 on:
-  push:
-    branches: [main]
   workflow_run:
     workflows: ["Android debug APK"]
     types: [completed]
     branches: [main]
   workflow_dispatch:
 permissions:
+  actions: read
   contents: read
   pages: write
   id-token: write
@@ -16,20 +15,37 @@ concurrency:
   cancel-in-progress: true
 jobs:
   deploy:
-    if: ${{ github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success' }}
+    if: ${{ github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success' }}
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout
+      - name: Checkout website
         uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Download APK from successful Android build
+        if: ${{ github.event_name == 'workflow_run' }}
+        uses: actions/download-artifact@v4
+        with:
+          name: BisaFile-Manager-debug
+          path: artifact
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          repository: ${{ github.repository }}
+          run-id: ${{ github.event.workflow_run.id }}
+      - name: Prepare website APK download
+        if: ${{ github.event_name == 'workflow_run' }}
+        run: |
+          mkdir -p downloads
+          cp artifact/app-debug.apk downloads/BisaFile-Manager.apk
+          sha256sum downloads/BisaFile-Manager.apk | awk '{print $1 "  BisaFile-Manager.apk"}' > downloads/checksum.txt
       - name: Configure Pages
         uses: actions/configure-pages@v5
-      - name: Upload artifact
+      - name: Upload website
         uses: actions/upload-pages-artifact@v3
         with:
           path: .
-      - name: Deploy to GitHub Pages
+      - name: Deploy website
         id: deployment
         uses: actions/deploy-pages@v4
