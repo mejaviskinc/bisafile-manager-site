@@ -123,6 +123,31 @@ private fun BisaFileApp(rootUri: Uri?, onChooseRoot: () -> Unit) {
                         selected = null; refresh++
                     }) { Text("Buat ZIP") }
                 }
+                if (!file.isDirectory) {
+                    Row {
+                        TextButton(onClick = {
+                            try {
+                                val intent = Intent(Intent.ACTION_VIEW).setDataAndType(file.uri, file.type ?: "*/*")
+                                    .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                                context.startActivity(Intent.createChooser(intent, "Buka dengan"))
+                            } catch (e: Exception) {
+                                notice = "Tidak ada aplikasi yang dapat membuka file ini."
+                            }
+                            selected = null
+                        }) { Text("Buka") }
+                        TextButton(onClick = {
+                            try {
+                                val intent = Intent(Intent.ACTION_SEND).setType(file.type ?: "*/*")
+                                    .putExtra(Intent.EXTRA_STREAM, file.uri)
+                                    .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                                context.startActivity(Intent.createChooser(intent, "Bagikan file"))
+                            } catch (e: Exception) {
+                                notice = "File tidak dapat dibagikan: ${e.message ?: "kesalahan"}"
+                            }
+                            selected = null
+                        }) { Text("Bagikan") }
+                    }
+                }
                 Row {
                     TextButton(onClick = { rename = true }) { Text("Ganti nama") }
                     TextButton(onClick = { file.delete(); selected = null; refresh++ }) { Text("Hapus") }
