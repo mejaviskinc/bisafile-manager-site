@@ -1,16 +1,18 @@
 # BisaFile Manager
 
-Official website for BisaFile Manager, an Android file manager project.
+Native Android file manager built with Kotlin and Jetpack Compose. Minimum Android 8.0 (API 26).
 
-- Website: https://file.bisabikinweb.site
-- Hosting: GitHub Pages
-- Primary language: Bahasa Indonesia
+## MVP features
+- Choose a folder using Android Storage Access Framework (SAF).
+- Persist user-granted folder access.
+- Browse folders and files.
+- Create folders, rename and delete items.
+- Show file type, size and modified time.
 
-## Product status
-This site describes the planned product. The Android APK download will be published only after a release is built, signed, and tested. Do not treat this website as proof that an APK is available.
+## Build
+Requires JDK 17, Android SDK 35 and Gradle 8.9:
+`gradle :app:assembleDebug`
 
-## Deploy
-The included GitHub Actions workflow publishes the repository to GitHub Pages. In **Settings → Pages**, select **GitHub Actions** as the build and deployment source if required.
+APK: `app/build/outputs/apk/debug/app-debug.apk`
 
-## Deployment status
-Static site deployment is managed by `.github/workflows/deploy.yml` on pushes to `main`.
+This is an early MVP, not a production release. ZIP/archive support, copy/move, search, multi-select, task queue, previews and physical-device testing remain to be implemented.
