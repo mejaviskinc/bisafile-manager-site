@@ -16,3 +16,6 @@ Requires JDK 17, Android SDK 35 and Gradle 8.9:
 APK: `app/build/outputs/apk/debug/app-debug.apk`
 
 This is an early MVP, not a production release. ZIP/archive support, copy/move, search, multi-select, task queue, previews and physical-device testing remain to be implemented.
+
+## Website deployment
+The GitHub Pages workflow uses a unique artifact name per run and attempt to avoid ambiguous Pages artifacts during deployment.
