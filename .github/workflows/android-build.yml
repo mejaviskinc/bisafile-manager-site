@@ -1,10 +1,13 @@
-name: Build BisaFile Manager APK
+name: Android debug APK
 on:
-  workflow_dispatch:
   push:
+    branches: [main]
     paths:
-      - "android/**"
-      - ".github/workflows/android-build.yml"
+      - 'app/**'
+      - '*.gradle.kts'
+      - 'gradle.properties'
+      - '.github/workflows/android-build.yml'
+  workflow_dispatch:
 permissions:
   contents: read
 jobs:
@@ -15,15 +18,15 @@ jobs:
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: "17"
+          java-version: '17'
       - uses: gradle/actions/setup-gradle@v4
         with:
-          gradle-version: "8.9"
+          gradle-version: '8.9'
       - name: Build debug APK
-        run: gradle -p android :app:assembleDebug
+        run: gradle :app:assembleDebug
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: bisafile-manager-debug
-          path: android/app/build/outputs/apk/debug/app-debug.apk
+          name: BisaFile-Manager-debug
+          path: app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
