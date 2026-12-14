@@ -51,6 +51,7 @@ private fun BisaFileApp(rootUri: Uri?, onChooseRoot: () -> Unit) {
     var selected by remember { mutableStateOf<DocumentFile?>(null) }
     var newFolder by remember { mutableStateOf(false) }
     var folderName by remember { mutableStateOf("") }
+    var notice by remember { mutableStateOf<String?>(null) }
     Scaffold(topBar = {
         TopAppBar(title = { Column { Text("BisaFile Manager"); Text(current?.name ?: "Pilih penyimpanan", style = MaterialTheme.typography.labelSmall) } },
             actions = { IconButton(onClick = onChooseRoot) { Icon(Icons.Default.FolderOpen, "Pilih folder") }; IconButton(onClick = { newFolder = true }, enabled = current != null) { Icon(Icons.Default.CreateNewFolder, "Folder baru") } })
@@ -95,9 +96,42 @@ private fun BisaFileApp(rootUri: Uri?, onChooseRoot: () -> Unit) {
         var rename by remember(file) { mutableStateOf(false) }
         var newName by remember(file) { mutableStateOf(file.name ?: "") }
         AlertDialog(onDismissRequest = { selected = null }, title = { Text(file.name ?: "Item") },
-            text = { Column { Text(if (file.isDirectory) "Folder" else "Ukuran: ${formatSize(file.length())}"); Text("Diubah: ${DateFormat.getDateTimeInstance().format(Date(file.lastModified()))}", style = MaterialTheme.typography.bodySmall); if (rename) OutlinedTextField(value = newName, onValueChange = { newName = it }, label = { Text("Nama baru") }) } },
-            confirmButton = { Row { TextButton(onClick = { rename = true }) { Text("Ganti nama") }; TextButton(onClick = { file.delete(); selected = null; refresh++ }) { Text("Hapus") }; TextButton(onClick = { selected = null }) { Text("Tutup") } } },
+            text = { Column {
+                Text(if (file.isDirectory) "Folder" else "Ukuran: ${formatSize(file.length())}")
+                Text("Diubah: ${DateFormat.getDateTimeInstance().format(Date(file.lastModified()))}", style = MaterialTheme.typography.bodySmall)
+                if (rename) OutlinedTextField(value = newName, onValueChange = { newName = it }, label = { Text("Nama baru") })
+            } },
+            confirmButton = { Column(horizontalAlignment = Alignment.End) {
+                if (!file.isDirectory && file.name?.endsWith(".zip", ignoreCase = true) == true) {
+                    TextButton(onClick = {
+                        try {
+                            val count = FileOperations.extractZip(context.contentResolver, file, current!!)
+                            notice = "Ekstraksi selesai. File diproses: $count"
+                        } catch (e: Exception) { notice = "Ekstraksi gagal: ${e.message ?: "Kesalahan tidak diketahui"}" }
+                        selected = null; refresh++
+                    }) { Text("Ekstrak di sini") }
+                }
+                if (!file.isDirectory && current != null) {
+                    TextButton(onClick = {
+                        try {
+                            val base = (file.name ?: "arsip").substringBeforeLast(".", file.name ?: "arsip")
+                            val zipped = FileOperations.createZip(context.contentResolver, listOf(file), current!!, "$base.zip")
+                            notice = "ZIP dibuat: ${zipped.name}"
+                        } catch (e: Exception) { notice = "Gagal membuat ZIP: ${e.message ?: "Kesalahan tidak diketahui"}" }
+                        selected = null; refresh++
+                    }) { Text("Buat ZIP") }
+                }
+                Row {
+                    TextButton(onClick = { rename = true }) { Text("Ganti nama") }
+                    TextButton(onClick = { file.delete(); selected = null; refresh++ }) { Text("Hapus") }
+                    TextButton(onClick = { selected = null }) { Text("Tutup") }
+                }
+            } },
             dismissButton = { if (rename) TextButton(onClick = { if (newName.isNotBlank()) file.renameTo(newName.trim()); rename = false; selected = null; refresh++ }) { Text("Simpan") } })
+    }
+    notice?.let { result ->
+        AlertDialog(onDismissRequest = { notice = null }, title = { Text("BisaFile Manager") }, text = { Text(result) },
+            confirmButton = { TextButton(onClick = { notice = null }) { Text("OK") } })
     }
 }
 
